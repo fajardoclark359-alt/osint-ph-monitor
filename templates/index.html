@@ -1,6 +1,114 @@
 {% extends "base.html" %}
 
-{% block title %}Dashboard - OSINT PH Monitor{% endblock %}
+{% block title %}Dashboard - OSINT PH Monitor<!-- AI Analysis Modal -->
+<div class="modal fade" id="aiAnalysisModal" tabindex="-1" aria-labelledby="aiAnalysisModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title" id="aiAnalysisModalLabel"><i class="bi bi-robot me-2"></i>AI Agent Analysis</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="aiAnalysisResult">
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2">Analyzing with AI agent...</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const analyzeBtns = document.querySelectorAll('.ai-analyze-btn');
+    const modal = new bootstrap.Modal(document.getElementById('aiAnalysisModal'));
+    const resultDiv = document.getElementById('aiAnalysisResult');
+
+    analyzeBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const id = this.getAttribute('data-id');
+            const title = this.getAttribute('data-title');
+            const content = this.getAttribute('data-content');
+
+            resultDiv.innerHTML = `
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Analyzing "${title}" with AI agent...</p>
+                </div>
+            `;
+            modal.show();
+
+            fetch('/api/agent/analyze', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title: title, content: content })
+            })
+            .then(response => response.json())
+            .then(data => {
+                const categoryBadge = data.category === 'OSAEC' ? 'bg-danger' :
+                                     data.category === 'NVE_SHOOTING' ? 'bg-warning text-dark' : 'bg-secondary';
+                const sentimentBadge = data.sentiment === 'positive' ? 'bg-success' :
+                                      data.sentiment === 'negative' ? 'bg-danger' : 'bg-secondary';
+
+                resultDiv.innerHTML = `
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <h6>Category</h6>
+                            <span class="badge ${categoryBadge}">${data.category}</span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <h6>Confidence</h6>
+                            <span class="badge bg-primary">${data.confidence}%</span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <h6>Sentiment</h6>
+                            <span class="badge ${sentimentBadge}">${data.sentiment}</span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <h6>OSAEC Score</h6>
+                            <span class="badge bg-${data.osaec_score > 0 ? 'danger' : 'secondary'}">${data.osaec_score}</span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <h6>NVE Score</h6>
+                            <span class="badge bg-${data.nve_score > 0 ? 'warning text-dark' : 'secondary'}">${data.nve_score}</span>
+                        </div>
+                        <div class="col-12 mb-3">
+                            <h6>Keywords Matched</h6>
+                            <div class="d-flex flex-wrap gap-1">
+                                ${data.keywords_matched && data.keywords_matched.length > 0
+                                    ? data.keywords_matched.map(kw => `<span class="badge bg-light text-dark border">${kw}</span>`).join('')
+                                    : '<span class="text-muted">None</span>'}
+                            </div>
+                        </div>
+                        <div class="col-12 mb-3">
+                            <h6>Entities Detected</h6>
+                            ${data.entities && data.entities.locations && data.entities.locations.length > 0
+                                ? `<span class="badge bg-info text-dark">Locations: ${data.entities.locations.join(', ')}</span>`
+                                : '<span class="text-muted">None</span>'}
+                        </div>
+                        <div class="col-12">
+                            <small class="text-muted">Analyzed by ${data.agent} v${data.version} at ${data.analyzed_at}</small>
+                        </div>
+                    </div>
+                `;
+            })
+            .catch(error => {
+                resultDiv.innerHTML = `<div class="alert alert-danger">Error: ${error.message}</div>`;
+            });
+        });
+    });
+});
+</script>
+{% endblock %}
 
 {% block content %}
 <div class="row mb-4">
@@ -155,6 +263,7 @@
                         </td>
                         <td>
                             <a href="{{ url_for('article_detail', article_id=article['id']) }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-eye"></i></a>
+                            <button class="btn btn-outline-info btn-sm ai-analyze-btn" data-id="{{ article['id'] }}" data-title="{{ article['title'] | e }}" data-content="{{ article.get('content', '') | e }}" title="Analyze with AI"><i class="bi bi-robot"></i></button>
                         </td>
                     </tr>
                     {% endfor %}
