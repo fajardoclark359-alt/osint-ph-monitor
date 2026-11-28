@@ -10,6 +10,10 @@ import os
 from datetime import datetime
 from flask import Flask, render_template, request, redirect, url_for, jsonify, abort
 
+# Import AI agents
+from agents.content_analyst import ContentAnalystAgent
+from agents.trend_alert_agent import TrendAlertAgent
+
 app = Flask(__name__)
 
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "osint_ph_monitor.db")
@@ -17,6 +21,7 @@ DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "osint_ph_mon
 CATEGORY_LABELS = {
     "OSAEC": "OSAEC / Online Child Sexual Abuse",
     "NVE_SHOOTING": "NVE / Shooting / Violent Extremism",
+    "OTHER": "Other / Unclassified",
 }
 
 SENTIMENT_LABELS = {
@@ -24,6 +29,10 @@ SENTIMENT_LABELS = {
     "Negative": "Negatibo",
     "Neutral": "Neutral",
 }
+
+# Initialize AI agents
+content_analyst = ContentAnalystAgent()
+trend_agent = TrendAlertAgent()
 
 
 def get_db():
@@ -140,9 +149,64 @@ def api_articles():
     return jsonify({"count": len(articles), "results": articles})
 
 
+@app.route("/api/agent/analyze", methods=["POST"])
+def api_agent_analyze():
+    """Agent 1: Analyze a single article with Content Analyst Agent."""
+    data = request.get_json(silent=True) or {}
+    title = data.get("title", "")
+    content = data.get("content", "")
+
+    result = content_analyst.analyze(title, content)
+    return jsonify(result)
+
+
+@app.route("/api/agent/trends")
+def api_agent_trends():
+    """Agent 2: Get trend analysis from Trend & Alert Agent."""
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT * FROM articles ORDER BY scraped_at DESC")
+    rows = cur.fetchall()
+    conn.close()
+
+    articles = [dict(row) for row in rows]
+    trends = trend_agent.analyze_trends(articles)
+    return jsonify(trends)
+
+
+@app.route("/api/agent/alerts")
+def api_agent_alerts():
+    """Agent 2: Get active alerts."""
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT * FROM articles ORDER BY scraped_at DESC")
+    rows = cur.fetchall()
+    conn.close()
+
+    articles = [dict(row) for row in rows]
+    trends = trend_agent.analyze_trends(articles)
+    return jsonify({"alerts": trends.get("alerts", []), "spike_detected": trends.get("spike_detected", False)})
+
+
+@app.route("/api/agent/report")
+def api_agent_report():
+    """Agent 2: Generate daily/weekly report."""
+    period = request.args.get("period", "daily")
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT * FROM articles ORDER BY scraped_at DESC")
+    rows = cur.fetchall()
+    conn.close()
+
+    articles = [dict(row) for row in rows]
+    report = trend_agent.generate_report(articles, period=period)
+    return jsonify(report)
+
+
 @app.route("/health")
 def health():
-    return jsonify({"status": "ok", "service": "osint-ph-monitor"})
+    return jsonify({"status": "ok", "service": "osint-ph-monitor", "agents": ["content_analyst", "trend_alert_agent"]})
 
 
 if __name__ == "__main__":
