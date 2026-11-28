@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Article Detail - OSINT PH Monitor{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center bg-white">
+                <span class="badge bg-{% if article['category'] == 'OSAEC' %}danger{% else %}warning text-dark{% endif %} fs-6">
+                    {{ category_labels.get(article['category'], article['category']) }}
+                </span>
+                <a href="{{ url_for('index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back to Dashboard</a>
+            </div>
+            <div class="card-body">
+                <h2 class="card-title mb-3">{{ article['title'] }}</h2>
+
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <p><strong><i class="bi bi-newspaper me-1"></i>Source:</strong> {{ article['source'] }}</p>
+                        <p><strong><i class="bi bi-link-45deg me-1"></i>Link:</strong> <a href="{{ article['link'] }}" target="_blank" class="text-primary">{{ article['link'] }}</a></p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong><i class="bi bi-calendar me-1"></i>Published:</strong> {{ article['published'] }}</p>
+                        <p><strong><i class="bi bi-clock me-1"></i>Scraped At:</strong> {{ article['scraped_at'] }}</p>
+                    </div>
+                </div>
+
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <p><strong><i class="bi bi-tag me-1"></i>Keywords Matched:</strong></p>
+                        <span class="badge bg-info text-dark">{{ article['keywords_matched'] }}</span>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong><i class="bi bi-emoji-smile me-1"></i>Sentiment:</strong></p>
+                        <span class="badge bg-{% if article['sentiment'] == 'Positive' %}success{% elif article['sentiment'] == 'Negative' %}danger{% else %}secondary{% endif %}">
+                            {{ sentiment_labels.get(article['sentiment'], article['sentiment']) }}
+                            (polarity: {{ article['polarity'] }}, subjectivity: {{ article['subjectivity'] }})
+                        </span>
+                    </div>
+                </div>
+
+                <hr>
+
+                <div class="d-grid">
+                    <a href="{{ article['link'] }}" class="btn btn-primary btn-lg" target="_blank">
+                        <i class="bi bi-box-arrow-up-right me-2"></i>View Original Article
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
