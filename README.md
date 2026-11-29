@@ -1,53 +1,119 @@
 # OSINT PH Monitor
 
-Starter Python tool for monitoring Philippine news sources related to:
-- **OSAEC** (Online Sexual Abuse and Exploitation of Children)
-- **NVE** (Violent Extremism / Terrorism)
-- **Shooting incidents** in the Philippines
+[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-live-brightgreen)](https://fajardoclark359-alt.github.io/osint-ph-monitor/)
+[![Python](https://img.shields.io/badge/Python-3.11+-blue)](https://python.org)
+[![Flask](https://img.shields.io/badge/Flask-2.3+-green)](https://flask.palletsprojects.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![GitHub last commit](https://img.shields.io/github/last-commit/fajardoclark359-alt/osint-ph-monitor)](https://github.com/fajardoclark359-alt/osint-ph-monitor/commits)
 
-## Setup
+Philippine news + social media monitoring for **OSAEC** (Online Sexual Abuse and Exploitation of Children), **NVE** (Violent Extremism / Terrorism), and shooting incidents.
+
+> ⚠️ **Authorized security research use only.** Monitor only public sources you own or have explicit written permission to assess. Do not scrape private accounts or bypass authentication.
+
+## 🔗 Links
+
+| Resource | URL |
+|----------|-----|
+| **GitHub Pages (static site)** | https://fajardoclark359-alt.github.io/osint-ph-monitor/ |
+| **Repository** | https://github.com/fajardoclark359-alt/osint-ph-monitor |
+| **Issues** | https://github.com/fajardoclark359-alt/osint-ph-monitor/issues |
+
+## 📦 Setup
 
 ```bash
-cd /home/clark/Projects/osint_ph_monitor
+# Clone the repository
+git clone https://github.com/fajardoclark359-alt/osint-ph-monitor.git
+cd osint-ph-monitor
+
+# Create virtual environment
 python3 -m venv venv
 source venv/bin/activate
+
+# Install dependencies
 pip install -r requirements.txt
+
+# Run the news scanner (creates osint_ph_monitor.db)
 python3 osint_ph_monitor.py
+
+# Run the Flask dashboard
+python3 app.py
+# → http://localhost:5000
 ```
 
-## What it does
+### Enable X/Twitter scraping (optional)
 
-1. Reads RSS feeds from Philippine news sites (Rappler, Philstar, Inquirer, GMA, PNA, SunStar, Manila Bulletin).
-2. Filters articles that mention the Philippines (location filter).
-3. Classifies articles into **OSAEC** or **NVE_SHOOTING** categories using keyword matching.
-4. Runs basic sentiment analysis (TextBlob).
-5. Stores new results in SQLite (`osint_ph_monitor.db`) and prints them to console.
+The scanner supports optional X/Twitter scraping via `snscrape` (may be rate-limited):
 
-## Keywords included
+```bash
+python3 osint_ph_monitor.py --twitter
+```
 
-**OSAEC:** OSAEC, online sexual abuse, child exploitation, cybersex trafficking, child pornography, livestream abuse, PNP OSAEC, NBI OSAEC, sa menor, bata, exploitation, CSAM
+## 🗺️ Project structure
 
-**NVE / Shooting:** barilan, shooting, embush, patayan, gunman, firearm, mass shooting, active shooter, pembabaril, nagbaril, terorista, terrorism, violent extremism, Maute, Abu Sayyaf, CPP-NPA, CTG, communist terrorist, bombing, IED, extremist, NVE, insurgency, lawless violence, pagbaril, nagpapatay
+```
+osint-ph-monitor/
+├── app.py                      # Flask web dashboard
+├── osint_ph_monitor.py         # News RSS + Twitter scanner
+├── requirements.txt            # Python dependencies
+├── README.md                   # This file
+├── .gitignore
+├── osint_ph_monitor.db         # SQLite database (generated, gitignored)
+├── docs/                       # GitHub Pages static site
+│   ├── index.html              # Landing page
+│   └── .nojekyll
+├── static/
+│   └── css/style.css
+├── templates/
+│   ├── base.html
+│   ├── index.html              # Dashboard
+│   └── detail.html             # Article detail
+├── .github/
+│   └── workflows/
+│       └── osint-monitor.yml   # Scheduled scan (every 6 hours)
+└── agents/
+    ├── __init__.py
+    ├── content_analyst.py      # Agent 1: classification + sentiment
+    ├── trend_alert_agent.py    # Agent 2: trends + alerts
+    └── README.md               # Agent documentation
+```
 
-## Extending to Facebook, TikTok, X
+## 🎯 What it does
 
-The starter script focuses on news RSS because those are public and don't require login. For Facebook, TikTok, and X:
+1. **Reads RSS feeds** from Philippine news sites: Rappler, Philstar, Inquirer, GMA, PNA, SunStar, Manila Bulletin
+2. **Filters** articles that mention the Philippines (location filter)
+3. **Classifies** articles into **OSAEC** or **NVE_SHOOTING** using keyword matching (English + Tagalog)
+4. **Runs sentiment analysis** (TextBlob)
+5. **Stores** results in SQLite (`osint_ph_monitor.db`)
+6. **Flask dashboard** with filtering, search, article detail view, and AI agent analysis modal
+7. **Scheduled scans** via GitHub Actions every 6 hours
 
-- **X / Twitter:** Use `snscrape` or the official X API v2. Example: `snscrape twitter-search "OSAEC Philippines since:2024-01-01"`
-- **TikTok:** Use `tiktok-scraper` or `snscrape` (limited), or manual Google dorks: `site:tiktok.com OSAEC Philippines`
-- **Facebook:** Use Google dorks: `site:facebook.com OSAEC Philippines barilan`, or Facebook Graph API with proper access tokens.
+## 🤖 AI Agents
 
-> ⚠️ Authorized use only. Monitor only targets you own or have explicit written permission to assess. Do not scrape private accounts or bypass authentication.
+| Agent | Purpose |
+|-------|---------|
+| **Content Analyst** | Classifies articles (OSAEC / NVE_SHOOTING / OTHER), extracts keywords, sentiment, confidence, entities |
+| **Trend & Alert** | Detects category spikes, generates alerts (OSAEC ≥3 in 24h = critical, NVE ≥3 = high) |
 
-## Output
+See [`agents/README.md`](agents/README.md) for usage examples.
 
-Results are saved to `osint_ph_monitor.db` with columns:
-- id, title, link, source, published, category, keywords_matched, sentiment, polarity, subjectivity, scraped_at
+## 📊 Output
 
-## Next steps you can add
+Results saved to `osint_ph_monitor.db` with columns:
 
-- Scheduled runs via cron or systemd timer
-- Email/Telegram/Discord webhook alerts for new matches
+`id, title, link, source, published, category, keywords_matched, sentiment, polarity, subjectivity, scraped_at`
+
+## 🚀 GitHub Actions
+
+A scheduled workflow (`.github/workflows/osint-monitor.yml`) runs the scanner every 6 hours and commits the updated database to `main`.
+
+## 📋 Next steps
+
+- Email / Telegram / Discord webhook alerts for new matches
 - Export to CSV/JSON for reporting
 - Deeper NLP (spaCy, transformers) for better classification
 - Screenshot evidence capture (Playwright/Selenium) for OSINT case files
+- Enable GitHub Pages: Settings → Pages → Source: `/docs` folder
+
+## 🛡️ Ethical Use
+
+This tool is for authorized security research and lawful OSINT gathering only. Do not use it to monitor private accounts, scrape behind authentication, or target individuals without consent.
