@@ -43,7 +43,7 @@ class TrendAlertAgent:
 
         for art in articles:
             try:
-                pub_str = art.get("published_at", "")
+                pub_str = art.get("published", "") or art.get("published_at", "")
                 if pub_str:
                     pub_date = datetime.fromisoformat(pub_str.replace("Z", "+00:00")).replace(tzinfo=None)
                 else:
@@ -65,7 +65,8 @@ class TrendAlertAgent:
 
             sentiment_counts[art.get("sentiment", "neutral")] += 1
             source_counts[art.get("source", "unknown")] += 1
-            for kw in art.get("keywords_matched", []):
+            kw_raw = art.get("keywords_matched", "")
+            for kw in [k.strip() for k in str(kw_raw).split(",") if k.strip()]:
                 keyword_counts[kw] += 1
 
         # Spike detection

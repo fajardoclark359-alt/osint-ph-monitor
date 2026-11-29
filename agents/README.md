@@ -9,7 +9,7 @@ Extracts keywords, sentiment, confidence scores, and named entities.
 
 **Usage:**
 ```python
-from agents.content_analyst import ContentAnalystAgent, analyze_agent
+from agents.content_analyst import ContentAnalystAgent, analyze_article
 
 agent = ContentAnalystAgent()
 result = agent.analyze("Child abuse case in Manila", "Online sexual abuse of children reported...")
